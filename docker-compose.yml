@@ -1,0 +1,14 @@
+services:
+  supergrok-monitor:
+    build: .
+    container_name: supergrok-usage-monitor
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      # Mount host's Grok auth so the bot can read the token
+      - ${HOME}/.grok:/home/botuser/.grok:ro
+      # Or if GROK_HOME is set differently, adjust the path
+    ports:
+      # Only needed for webhook mode (expose the port your reverse proxy points to)
+      - "8080:8080"
+    # For webhook you must also set WEBHOOK_URL in .env to a publicly reachable HTTPS URL

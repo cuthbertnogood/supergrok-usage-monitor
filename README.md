@@ -10,37 +10,54 @@ Authorization: Bearer <токен из ~/.grok/auth.json>
 X-XAI-Token-Auth: xai-grok-cli
 ```
 
-## Быстрый старт (Telegram-bot)
+## Быстрый старт (polling)
 
-1. Установите зависимости:
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+git clone https://github.com/cuthbertnogood/supergrok-usage-monitor
+cd supergrok-usage-monitor
+pip install -r requirements.txt
+cp .env.example .env
+# заполни TELEGRAM_BOT_TOKEN и ALLOWED_USER_IDS
+python main.py
+```
 
-2. Создайте бота у [@BotFather](https://t.me/BotFather) и получите токен.
+Перед запуском должен быть выполнен `grok login`.
 
-3. Скопируйте `.env.example` в `.env` и заполните:
-   ```
-   TELEGRAM_BOT_TOKEN=your_bot_token_here
-   ALLOWED_USER_IDS=123456789,987654321   # опционально, ваш Telegram user id
-   ```
-
-4. Убедитесь, что вы залогинены в Grok CLI:
-   ```bash
-   grok login
-   ```
-   Токен должен лежать в `~/.grok/auth.json`.
-
-5. Запустите бота:
-   ```bash
-   python main.py
-   ```
-
-### Команды бота
+### Команды
 
 - `/start` — приветствие
 - `/usage` или `/status` — текущий процент и дата сброса
 - `/help` — справка
+
+## Webhook-режим
+
+1. В `.env` укажите:
+   ```
+   WEBHOOK_URL=https://yourdomain.com/webhook
+   WEBHOOK_PORT=8080
+   WEBHOOK_PATH=/webhook
+   WEBHOOK_SECRET=your-random-secret   # опционально
+   ```
+
+2. Пробросьте HTTPS-трафик на порт бота (например через nginx, Caddy, Cloudflare Tunnel, ngrok и т.д.).
+
+3. Запустите — бот сам зарегистрирует webhook.
+
+## Уведомления о лимите
+
+Если задан `ALLOWED_USER_IDS`, бот раз в `ALERT_INTERVAL_MIN` минут (по умолчанию 15) проверяет процент и отправляет сообщение при пересечении порогов из `ALERT_THRESHOLDS` (70, 85, 95 по умолчанию).
+
+Состояние порогов хранится в памяти (сбрасывается при перезапуске). Не спамит одним и тем же порогом повторно.
+
+## Docker
+
+```bash
+cp .env.example .env
+# заполни токен и ID
+docker compose up -d --build
+```
+
+Контейнер монтирует `~/.grok` с хоста (только чтение). Для webhook-режима пробросьте порт 8080 наружу и укажите публичный `WEBHOOK_URL`.
 
 ## CLI-режим
 
@@ -48,13 +65,14 @@ X-XAI-Token-Auth: xai-grok-cli
 python grok_usage.py
 ```
 
-Или импортируйте функцию `get_supergrok_usage()` в свой код.
+Или импортируйте `get_supergrok_usage()`.
 
 ## Важно
 
 - Endpoint **неофициальный** (internal CLI proxy). Может измениться.
-- Токен из `auth.json` имеет срок жизни. Бот пытается его прочитать каждый раз. При 401 — перелогиньтесь (`grok login`).
+- Токен из `auth.json` имеет срок жизни. При 401 — перелогиньтесь (`grok login`).
 - Не коммитьте `.env` и `auth.json`.
+- Для уведомлений обязательно укажите `ALLOWED_USER_IDS`.
 
 ## Лицензия
 
